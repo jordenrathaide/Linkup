@@ -59,10 +59,14 @@ public class MainActivity extends Activity {
     }
 
     private void reply(int id, boolean ok, String text) {
+        send("onAi", id, ok, text);
+    }
+
+    private void send(String callback, int id, boolean ok, String text) {
         runOnUiThread(() -> {
             if (!isDestroyed()) {
                 web.evaluateJavascript(
-                        "onAi(" + id + "," + ok + "," + JSONObject.quote(text) + ")", null);
+                        callback + "(" + id + "," + ok + "," + JSONObject.quote(text) + ")", null);
             }
         });
     }
@@ -98,8 +102,31 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void feed(int id, String url) {
+            new Thread(() -> fetchFeed(id, url)).start();
+        }
+
+        @JavascriptInterface
         public void ask(int id, String url, String key, String body) {
             new Thread(() -> request(id, url, key, body)).start();
+        }
+    }
+
+    /** Downloads a public news feed. No key or personal data is sent. */
+    private void fetchFeed(int id, String url) {
+        HttpURLConnection con = null;
+        try {
+            if (!url.startsWith("https://")) throw new java.io.IOException("https only");
+            con = (HttpURLConnection) new URL(url).openConnection();
+            con.setConnectTimeout(15000);
+            con.setReadTimeout(20000);
+            con.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) LinkUp/1.1");
+            boolean ok = con.getResponseCode() == 200;
+            send("onFeed", id, ok, ok ? read(con.getInputStream()) : "");
+        } catch (Exception e) {
+            send("onFeed", id, false, "");
+        } finally {
+            if (con != null) con.disconnect();
         }
     }
 
@@ -136,7 +163,10 @@ public class MainActivity extends Activity {
         if (in == null) return "";
         try (InputStream s = in; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buf = new byte[8192];
-            for (int n; (n = s.read(buf)) > 0; ) out.write(buf, 0, n);
+            for (int n; (n = s.read(buf)) > 0; ) {
+                out.write(buf, 0, n);
+                if (out.size() > 8_000_000) throw new java.io.IOException("Too large");
+            }
             return new String(out.toByteArray(), StandardCharsets.UTF_8);
         }
     }
