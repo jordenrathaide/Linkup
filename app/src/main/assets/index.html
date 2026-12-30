@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LinkUp</title>
+<style>
+:root{--bg:#E9EDF0;--card:#FBFCFC;--ink:#17222A;--soft:#53636E;--line:#CBD4DA;--go:#0B7443;--goink:#fff;--warn:#8A5200;--chassis:#1D2A33;--port:#0D1419;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#12181D;--card:#1B242B;--ink:#E6ECEF;--soft:#9FB0BA;--line:#33414B;--go:#35CF7E;--goink:#07190F;--warn:#F2B45A;--chassis:#222F38;--port:#0A0F13}}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding-bottom:84px}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:26px;line-height:1.2;letter-spacing:-.3px}
+h2{font-size:18px;line-height:1.3}
+p{overflow-wrap:anywhere}
+.soft{color:var(--soft);font-size:14px}
+.cols{display:grid;gap:14px;margin-top:14px}
+@media(min-width:680px){.cols{grid-template-columns:1fr 1fr;align-items:start}}
+.stack{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:48px;border-radius:9px;border:1px solid var(--line);background:none;padding:8px 14px;font-weight:600}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.main{background:var(--go);color:var(--goink);border-color:var(--go)}
+button:disabled{opacity:.5}
+input,textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:10px 12px}
+label{display:block;font-weight:600;font-size:14px;margin-top:12px}
+label input{margin-top:4px;font-weight:400}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.row>*{flex:1 1 0}
+/* switch front panel: one port per day of the month */
+.panel{background:var(--chassis);border-radius:10px;padding:12px;margin-top:14px;color:#D5DEE3}
+.ports{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin-top:10px}
+.port{background:var(--port);border-radius:3px;padding:4px 0 3px;text-align:center;font-size:10px;line-height:1;color:#94A5AF;font-variant-numeric:tabular-nums}
+.port i{display:block;width:60%;height:5px;margin:0 auto 5px;border-radius:1px;background:#33434E}
+.port.part i{background:#F2A93B}.port.full i{background:#2FD47A;box-shadow:0 0 6px #2FD47A}
+.port.now{outline:2px solid #D5DEE3;color:#fff}
+.panel .top{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.task{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.task:first-of-type{border:0;margin-top:4px}
+.task div{flex:1;min-width:0}
+.tick{width:48px;padding:0;flex:none;font-size:20px}
+.tick[aria-pressed=true]{background:var(--go);border-color:var(--go);color:var(--goink)}
+.clock{font-size:44px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+ol{padding-left:22px;margin-top:10px}li{margin:6px 0}
+pre{background:var(--chassis);color:#E3EAEE;border-radius:8px;padding:12px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 monospace}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--go)}
+nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px max(8px,calc((100% - 560px)/2))}
+nav button{flex:1;border:0;color:var(--soft);padding:8px 4px}
+nav button[aria-current=page]{color:var(--go);box-shadow:inset 0 3px var(--go);border-radius:0}
+.msg{padding:10px 13px;border-radius:10px;border:1px solid var(--line);background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;max-width:92%}
+.msg.user{background:var(--chassis);color:#fff;margin-left:auto;width:fit-content}
+.days{display:flex;gap:4px;margin-top:6px}.days button{flex:1;padding:0;min-width:0}
+.days button[aria-pressed=true]{background:var(--go);color:var(--goink);border-color:var(--go)}
+#toast{position:fixed;left:16px;right:16px;bottom:92px;max-width:480px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:9px}
+</style>
+</head>
+<body>
+<main>
+  <section id="today">
+    <h1 id="hello"></h1><p class="soft" id="sub"></p>
+    <div class="panel"><div class="top"><b id="month"></b><span id="streak"></span></div><div class="ports" id="ports"></div></div>
+    <div class="cols">
+      <div class="stack">
+        <div class="card"><h2>Your focus hour</h2><div id="tasks"></div></div>
+        <div class="card" id="timerCard"><h2 id="tName">Timer</h2><p class="clock" id="clock" role="timer">00:00</p><div class="row"><button id="tStop">Stop timer</button></div></div>
+        <div class="card"><h2>About to open reels?</h2><p class="soft" id="urge"></p><div class="row"><button id="urgeBtn">Do 5 minutes first</button></div></div>
+      </div>
+      <div class="card"><p class="soft" id="lWeek"></p><h2 id="lTitle"></h2><ol id="lSteps"></ol>
+        <details id="lHint"><summary>Show a hint</summary><pre id="lCode"></pre></details>
+        <div class="row"><button id="lNext" class="main"></button></div></div>
+    </div>
+  </section>
+
+  <section id="read" hidden>
+    <h1>Reading</h1><p class="soft" id="rSub"></p>
+    <div class="cols">
+      <form class="card" id="rForm"><h2>Log what you read</h2>
+        <label>Book<input id="rBook" maxlength="80"></label>
+        <label>Pages read<input id="rPages" type="number" inputmode="numeric" min="1" max="500" required></label>
+        <label>One sentence about it<input id="rNote" maxlength="300" required></label>
+        <div class="row"><button class="main">Save reading</button></div></form>
+      <div class="card"><h2>Recent notes</h2><div id="rList"></div></div>
+    </div>
+  </section>
+
+  <section id="coach" hidden>
+    <h1>Coach</h1><p class="soft" id="cSub"></p>
+    <div id="chat" aria-live="polite"></div>
+    <div class="row"><button data-ask="Give me a 3-question quiz on today's lab. Ask all three, then wait for my answers.">Quiz me</button><button data-ask="I am stuck on today's lab. Ask me what went wrong, then help one step at a time.">I'm stuck</button><button data-ask="Suggest one different 40-minute lab for today that fits my level.">New lab</button></div>
+    <form id="cForm" class="row"><input id="cIn" aria-label="Message to coach" placeholder="Ask your coach" maxlength="2000" style="flex:3"><button class="main" id="cSend">Send</button></form>
+  </section>
+
+  <section id="setup" hidden>
+    <h1>Settings</h1>
+    <div class="cols">
+      <form class="card" id="sForm"><h2>Reminder</h2>
+        <label>Time<input type="time" id="sTime" required></label>
+        <label id="dl">Work days</label><div class="days" id="sDays" role="group" aria-labelledby="dl"></div>
+        <label>Pages per day<input type="number" id="sGoal" inputmode="numeric" min="1" max="100" required></label>
+        <div class="row"><button class="main">Save reminder</button></div></form>
+      <form class="card" id="aForm"><h2>AI coach</h2>
+        <p class="soft">Your messages, today's lab and your progress go to this service. Don't paste work configs, passwords or customer details. The key is stored only on this phone.</p>
+        <label>API address<input id="aUrl" type="url" required></label>
+        <label>Model<input id="aModel" required></label>
+        <label>API key<input id="aKey" type="password" autocomplete="off"></label>
+        <div class="row"><button class="main">Save AI settings</button></div></form>
+    </div>
+  </section>
+</main>
+<nav aria-label="Main"><button data-tab="today">Today</button><button data-tab="read">Reading</button><button data-tab="coach">Coach</button><button data-tab="setup">Settings</button></nav>
+<div id="toast" role="status" hidden></div>
+<script src="lessons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

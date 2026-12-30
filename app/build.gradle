@@ -1,0 +1,26 @@
+plugins { id "com.android.application" }
+android {
+    namespace "com.linkup.coach"
+    compileSdk 35
+    defaultConfig {
+        applicationId "com.linkup.coach"
+        minSdk 29
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+    // Same key on every build, so a new APK installs over the old one and keeps your progress.
+    signingConfigs {
+        debug {
+            storeFile file("linkup.keystore")
+            storePassword "android"
+            keyAlias "linkup"
+            keyPassword "android"
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError false }
+}
